@@ -1,0 +1,60 @@
+name: Windows desktop app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'windows/**'
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/windows-exe.yml'
+  pull_request:
+    paths:
+      - 'windows/**'
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/windows-exe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows release
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: >-
+          flutter build windows --release
+          --dart-define=SUPABASE_URL="$env:SUPABASE_URL"
+          --dart-define=SUPABASE_ANON_KEY="$env:SUPABASE_ANON_KEY"
+          --dart-define=GOOGLE_WEB_CLIENT_ID="$env:GOOGLE_WEB_CLIENT_ID"
+
+      - name: Upload Windows app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: parcelweather-windows-release
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14
